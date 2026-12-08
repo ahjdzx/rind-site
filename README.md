@@ -37,10 +37,6 @@ Let's Encrypt certificate that Vercel issues, and the site goes down.
 - Screenshots are demo-mode captures (`RIND_DEMO=1`), so they show sample data and
   touch nothing on the viewer's machine. The page says so, keep that honest.
 - No external fonts, scripts, or analytics. Everything is a system font.
-- After editing, run the detector before deploying:
-
-  ```sh
-  ~/.config/alma/skills/impeccable/scripts/impeccable detect --json index.html
-  ```
-
-  It currently reports 0 issues; keep it that way.
+- After editing, run a design/accessibility check before deploying: contrast,
+  heading hierarchy, and template-shaped patterns. It currently reports 0 issues;
+  keep it that way.
