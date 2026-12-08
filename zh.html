@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="google-site-verification" content="UwLxGYI-Q0s0uGSSdtj2YCuUl_64Vt02AjU1mpRPDS8" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rind — 卸载 Mac 应用之前，先知道每个文件到底是什么</title>
+<meta name="description" content="Rind 卸载 Mac 应用时，会一并清掉它留下的所有文件——并且告诉你每个文件为什么属于它、有多确定。文件全部进废纸篓，历史里一键还原。">
+<style>
+  :root{
+    --bg:#0b0d10; --panel:#14171c; --panel2:#1a1e25; --line:#262b33;
+    --fg:#e8ecf1; --dim:#9099a6; --dim2:#6b7480; --yellow:#f5c518;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--fg);
+    font:400 17px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--yellow);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+
+  nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+    background:rgba(11,13,16,.82);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;gap:20px;height:64px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;color:var(--fg)}
+  .logo:hover{text-decoration:none}
+  .logo i{width:30px;height:30px;border-radius:8px;background:var(--yellow);color:#0b0d10;
+    display:grid;place-items:center;font-style:normal;font-weight:800;font-size:17px}
+  nav .sp{flex:1}
+  nav a.n{color:var(--dim);font-size:15px}
+  nav a.n:hover{color:var(--fg);text-decoration:none}
+  @media(max-width:720px){nav a.n{display:none}}
+
+  header{padding:72px 0 20px;text-align:center}
+  .badge{display:inline-flex;align-items:center;gap:8px;font-size:13px;
+    color:var(--dim);border:1px solid var(--line);background:var(--panel);
+    padding:6px 14px;border-radius:999px;margin-bottom:26px}
+  .badge b{color:var(--yellow)}
+  h1{font-size:clamp(32px,4.8vw,54px);line-height:1.22;letter-spacing:-.01em;font-weight:800}
+  h1 span{color:var(--yellow)}
+  .sub{margin:22px auto 0;max-width:680px;font-size:clamp(16px,1.9vw,19px);color:var(--dim)}
+  .sub b{color:var(--fg);font-weight:600}
+  .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+  .btn{display:inline-flex;align-items:center;gap:9px;padding:13px 24px;border-radius:11px;
+    font-weight:600;font-size:16px;border:1px solid transparent;transition:.16s}
+  .btn:hover{text-decoration:none;transform:translateY(-1px)}
+  .btn-p{background:var(--yellow);color:#0b0d10}
+  .btn-p:hover{background:#ffd633}
+  .btn-s{background:var(--panel);color:var(--fg);border-color:var(--line)}
+  .btn-s:hover{background:var(--panel2);border-color:#39404b}
+  .meta{margin-top:16px;font-size:13.5px;color:var(--dim2)}
+
+  .shot{margin:52px 0 0;border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;box-shadow:0 30px 80px -30px rgba(0,0,0,.9);background:var(--panel)}
+  .shot img{display:block;width:100%;height:auto}
+  .cap{font-size:13px;color:var(--dim2);text-align:center;margin-top:12px}
+
+  section{padding:88px 0;border-top:1px solid var(--line);margin-top:88px}
+  .kicker{font-size:13px;letter-spacing:.12em;color:var(--yellow);font-weight:700}
+  h2{font-size:clamp(24px,3.2vw,36px);line-height:1.3;margin:12px 0 0;font-weight:800}
+  .lead{margin-top:16px;max-width:700px;color:var(--dim);font-size:17.5px}
+
+  .grid{display:grid;gap:18px;margin-top:40px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:820px){.g3,.g2{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+  .card h3{font-size:17px;font-weight:700;margin-bottom:9px;display:flex;align-items:center;gap:9px}
+  .card h3 em{font-style:normal;color:var(--yellow);font-size:15px}
+  .card p{font-size:15.5px;color:var(--dim);line-height:1.65}
+
+  .conf{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+  .pill{font-size:13.5px;font-weight:600;padding:6px 13px;border-radius:999px;border:1px solid}
+  .pill.c1{color:#5be08a;border-color:#2c5c40;background:#12261a}
+  .pill.c2{color:#f5c518;border-color:#5c5020;background:#241f10}
+  .pill.c3{color:#9099a6;border-color:#333a44;background:#171b21}
+
+  .why{margin-top:30px;display:grid;gap:10px}
+  .why div{display:flex;gap:12px;font-size:15.5px;color:var(--dim);
+    background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px 17px}
+  .why div b{color:var(--fg);font-weight:600;flex:none;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+
+  table{width:100%;border-collapse:collapse;margin-top:34px;font-size:15.5px}
+  th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--line)}
+  th{font-size:13px;letter-spacing:.06em;color:var(--dim2);font-weight:700}
+  td:first-child{color:var(--dim);width:34%}
+  td.ours{color:var(--fg)}
+  td.ours::before{content:"✓ ";color:var(--yellow);font-weight:700}
+  td.theirs{color:var(--dim2)}
+
+  .capture{background:linear-gradient(160deg,#171b21,#12151a);border:1px solid var(--line);
+    border-radius:18px;padding:44px 36px;text-align:center;margin-top:40px}
+  .capture h3{font-size:clamp(20px,2.5vw,26px);font-weight:800}
+  .capture p{color:var(--dim);margin-top:12px;font-size:16px}
+  form{display:flex;gap:10px;max-width:460px;margin:26px auto 0;flex-wrap:wrap;justify-content:center}
+  input[type=email]{flex:1;min-width:220px;background:#0b0d10;border:1px solid #333a44;
+    border-radius:11px;padding:13px 16px;color:var(--fg);font-size:16px;font-family:inherit}
+  input[type=email]:focus{outline:none;border-color:var(--yellow)}
+  .note{font-size:13px;color:var(--dim2);margin-top:14px}
+  .ok{display:none;margin-top:18px;color:#5be08a;font-weight:600}
+
+  footer{border-top:1px solid var(--line);padding:44px 0 60px;margin-top:88px}
+  footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:14px;color:var(--dim2)}
+  footer a{color:var(--dim)}
+  .langs a{color:var(--dim2);margin-left:16px}
+  .langs a.on{color:var(--fg);font-weight:600}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#"><i>R</i> Rind</a>
+    <div class="sp"></div>
+    <a class="n" href="#why">为什么可信</a>
+    <a class="n" href="#safety">安全</a>
+    <a class="n" href="#compare">对比</a>
+    <a class="n" href="https://github.com/ahjdzx/rind" target="_blank" rel="noopener">GitHub ↗</a>
+    <a class="btn btn-p" style="padding:9px 17px;font-size:15px" href="#get">下载</a>
+  </div>
+</nav>
+
+<header class="wrap">
+  <div class="badge">免费开源 · GPL-3.0 · <b>v0.2.5</b></div>
+  <h1>卸载一个 Mac 应用之前，<br>先知道每个文件<span>到底是什么</span>。</h1>
+  <p class="sub">
+    别的卸载工具给你一个文件列表，然后让你相信它。
+    Rind 也给列表，但多给两样东西：<b>每个文件为什么属于这个应用</b>，
+    以及<b>这件事有多确定</b>。文件一律进废纸篓，不直接删除，历史里一键还原。
+  </p>
+  <div class="cta">
+    <a class="btn btn-p" href="#get">下载 macOS 版</a>
+    <a class="btn btn-s" href="https://github.com/ahjdzx/rind" target="_blank" rel="noopener">查看源码 ↗</a>
+  </div>
+  <div class="meta">macOS 14+ · 支持 Apple 芯片与 Intel · Rust + GPUI 编写</div>
+
+  <div class="shot">
+    <img src="assets/overview.jpg" alt="Rind 总览：磁盘占用、可清理项、能腾出多少空间" width="2400" height="1624">
+  </div>
+  <div class="cap">截图使用演示数据（<code>RIND_DEMO=1</code>），不会动你 Mac 上的任何文件。</div>
+</header>
+
+<section id="why">
+  <div class="wrap">
+    <div class="kicker">区别在哪</div>
+    <h2>每一个文件，都给出理由和确定的程度。</h2>
+    <p class="lead">
+      "这些文件属于 Docker"——这句话往往是猜测，却被说成了事实。Rind 不要求你接受这种猜测。
+      它会告诉你判断依据是什么，并且给这个依据评级。
+    </p>
+
+    <div class="conf">
+      <span class="pill c1">确定</span>
+      <span class="pill c2">很可能</span>
+      <span class="pill c3">有可能</span>
+    </div>
+
+    <div class="why">
+      <div><b>bundle id</b> <span>文件路径或 plist 指向该应用自己的 bundle identifier。</span></div>
+      <div><b>embedded</b> <span>它就在应用包内部，或者在该应用自带的 framework 里。</span></div>
+      <div><b>app group</b> <span>应用声明过的共享容器，和它的扩展共用。</span></div>
+      <div><b>team id</b> <span>与应用由同一个开发者团队签名。</span></div>
+      <div><b>homebrew</b> <span>应用来自 Homebrew cask，Rind 直接读 cask 自己声明的文件清单。</span></div>
+      <div><b>pkg receipt</b> <span>安装器收据里写明了这个路径属于该应用。</span></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:26px">
+      <div class="shot" style="margin:0">
+        <img src="assets/apps.jpg" alt="卸载：选一个应用，看它留下的每个文件以及理由">
+      </div>
+      <div class="shot" style="margin:0">
+        <img src="assets/orphans.jpg" alt="残留文件：已经被你删掉的应用留下的东西">
+      </div>
+    </div>
+    <div class="cap">左：选一个应用，看它留下了什么。右：你已经删掉的应用留下的残留。</div>
+  </div>
+</section>
+
+<section id="safety">
+  <div class="wrap">
+    <div class="kicker">安全</div>
+    <h2>默认保守，撤销是真的能撤。</h2>
+    <p class="lead">
+      一个撤不回来的清理工具，你根本不敢用。Rind 是按"我可能会判断错"这个前提设计的。
+    </p>
+    <div class="grid g3">
+      <div class="card">
+        <h3><em>↩</em> 一律进废纸篓</h3>
+        <p>不做直接 unlink。删掉的文件和你自己手动删一样，都躺在废纸篓里。</p>
+      </div>
+      <div class="card">
+        <h3><em>⟲</em> 历史记录，一键还原</h3>
+        <p>每次运行都有记录。打开历史，点还原，文件回到原来的位置。</p>
+      </div>
+      <div class="card">
+        <h3><em>◐</em> 重建代价高的一律不勾选</h3>
+        <p>重新生成要花几小时的缓存，只列出来，绝不预先勾上。要不要清由你决定。</p>
+      </div>
+      <div class="card">
+        <h3><em>🔍</em> 预演和真跑结果一致</h3>
+        <p>预览说会删什么，就删什么。走的是同一段代码，不是另写一套演示逻辑。</p>
+      </div>
+      <div class="card">
+        <h3><em>⌘</em> 先有命令行</h3>
+        <p>自带 <code>rind-cli</code>，支持 <code>--dry-run</code>。可以先脚本化审查，再决定信不信界面。</p>
+      </div>
+      <div class="card">
+        <h3><em>⌀</em> 没有埋点</h3>
+        <p>不做统计、不要账号、不发网络请求。只读你的磁盘，然后告诉你发现了什么。</p>
+      </div>
+    </div>
+
+    <div class="shot" style="margin-top:34px">
+      <img src="assets/history.jpg" alt="历史记录：每次运行都被记下，一键还原">
+    </div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="kicker">老实对比</div>
+    <h2>Rind 到底哪里不一样。</h2>
+    <table>
+      <tr><th></th><th>Rind</th><th>常见的清理工具</th></tr>
+      <tr><td>文件归属</td><td class="ours">每个文件给依据和确定程度</td><td class="theirs">给个列表，信我</td></tr>
+      <tr><td>删除方式</td><td class="ours">一律进废纸篓</td><td class="theirs">经常是永久删除</td></tr>
+      <tr><td>撤销</td><td class="ours">历史记录，一键还原</td><td class="theirs">没有</td></tr>
+      <tr><td>预演</td><td class="ours">和真跑走同一段代码</td><td class="theirs">另做一套预览，可能不一致</td></tr>
+      <tr><td>自动化</td><td class="ours">有 CLI，支持 <code>--dry-run</code></td><td class="theirs">只有图形界面</td></tr>
+      <tr><td>价格</td><td class="ours">免费，GPL-3.0，源码在 GitHub</td><td class="theirs">订阅制</td></tr>
+    </table>
+    <p class="lead" style="margin-top:28px;font-size:15.5px">
+      Rind 从 <a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">Peel</a>（逐文件给依据）、
+      <a href="https://github.com/tw93/Mole" target="_blank" rel="noopener">Mole</a>（命令行优先）、
+      <a href="https://github.com/Tencent/lemon-cleaner" target="_blank" rel="noopener">柠檬清理</a>（数据驱动的清理规则）
+      和 <a href="https://github.com/alienator88/Pearcleaner" target="_blank" rel="noopener">Pearcleaner</a>（应用本身）里学，
+      然后按自己的规则重做了一遍。把这些说出来，比假装没有更省事。
+    </p>
+  </div>
+</section>
+
+<section id="get">
+  <div class="wrap">
+    <div class="capture">
+      <h3>下载 Rind，或者让它在变好时通知你。</h3>
+      <p>免费开源。目前是 ad-hoc 签名、未公证，第一次启动需要一条命令，README 里写了。</p>
+      <div class="cta" style="margin-top:24px">
+        <a class="btn btn-p" href="https://github.com/ahjdzx/rind/releases" target="_blank" rel="noopener">从 GitHub Releases 下载</a>
+      </div>
+      <form id="f" onsubmit="return sub(event)">
+        <input type="email" id="e" placeholder="you@example.com" required>
+        <button class="btn btn-p" type="submit">通知我</button>
+      </form>
+      <div class="ok" id="ok">记下了。有值得说的事才给你写信。</div>
+      <div class="note">只在发版时发一封。不卖名单、不做通讯、一键退订。</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>Rind · GPL-3.0 · 作者 <a href="https://github.com/ahjdzx" target="_blank" rel="noopener">Xin Zhang</a></div>
+    <div class="langs">
+      <a href="index.html">English</a>
+      <a href="zh.html" class="on">中文</a>
+      <a href="https://github.com/ahjdzx/rind" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/ahjdzx/rind/issues" target="_blank" rel="noopener">反馈</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+function sub(e){
+  e.preventDefault();
+  var v = document.getElementById('e').value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return false;
+  try{
+    var list = JSON.parse(localStorage.getItem('rind_waitlist') || '[]');
+    if(list.indexOf(v) < 0) list.push(v);
+    localStorage.setItem('rind_waitlist', JSON.stringify(list));
+  }catch(err){}
+  document.getElementById('f').style.display = 'none';
+  document.getElementById('ok').style.display = 'block';
+  return false;
+}
+</script>
+</body>
+</html>

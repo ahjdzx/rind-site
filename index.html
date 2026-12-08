@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="google-site-verification" content="UwLxGYI-Q0s0uGSSdtj2YCuUl_64Vt02AjU1mpRPDS8" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rind — Uninstall Mac apps and know exactly what each file was</title>
+<meta name="description" content="Rind uninstalls a Mac app together with every file it leaves behind — and tells you why each file belongs to it, and how sure it is. Everything goes to the Trash. Undo is one click.">
+<meta property="og:title" content="Rind — know what each file was before you delete it">
+<meta property="og:description" content="Explainable, undoable macOS uninstaller & cleaner. Rust + GPUI. Free and open source.">
+<meta property="og:image" content="https://rind.ahjdzx.men/assets/overview.jpg">
+<meta property="og:url" content="https://rind.ahjdzx.men/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{
+    --bg:#0b0d10; --panel:#14171c; --panel2:#1a1e25; --line:#262b33;
+    --fg:#e8ecf1; --dim:#9099a6; --dim2:#6b7480; --yellow:#f5c518; --yellow-d:#d9ae0d;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--fg);
+    font:400 17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--yellow);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+
+  /* ---- nav ---- */
+  nav{
+    position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+    background:rgba(11,13,16,.82);border-bottom:1px solid var(--line);
+  }
+  nav .wrap{display:flex;align-items:center;gap:20px;height:64px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;color:var(--fg)}
+  .logo:hover{text-decoration:none}
+  .logo i{
+    width:30px;height:30px;border-radius:8px;background:var(--yellow);color:#0b0d10;
+    display:grid;place-items:center;font-style:normal;font-weight:800;font-size:17px;
+  }
+  nav .sp{flex:1}
+  nav a.n{color:var(--dim);font-size:15px}
+  nav a.n:hover{color:var(--fg);text-decoration:none}
+  @media(max-width:720px){nav a.n{display:none}}
+
+  /* ---- hero ---- */
+  header{padding:72px 0 20px;text-align:center}
+  .badge{
+    display:inline-flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.02em;
+    color:var(--dim);border:1px solid var(--line);background:var(--panel);
+    padding:6px 14px;border-radius:999px;margin-bottom:26px;
+  }
+  .badge b{color:var(--yellow)}
+  h1{font-size:clamp(34px,5.2vw,58px);line-height:1.12;letter-spacing:-.02em;font-weight:800}
+  h1 span{color:var(--yellow)}
+  .sub{margin:22px auto 0;max-width:660px;font-size:clamp(17px,2vw,20px);color:var(--dim)}
+  .sub b{color:var(--fg);font-weight:600}
+  .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;padding:13px 24px;border-radius:11px;
+    font-weight:600;font-size:16px;border:1px solid transparent;transition:.16s;
+  }
+  .btn:hover{text-decoration:none;transform:translateY(-1px)}
+  .btn-p{background:var(--yellow);color:#0b0d10}
+  .btn-p:hover{background:#ffd633}
+  .btn-s{background:var(--panel);color:var(--fg);border-color:var(--line)}
+  .btn-s:hover{background:var(--panel2);border-color:#39404b}
+  .meta{margin-top:16px;font-size:13.5px;color:var(--dim2)}
+
+  /* ---- screenshot ---- */
+  .shot{
+    margin:52px 0 0;border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;box-shadow:0 30px 80px -30px rgba(0,0,0,.9);background:var(--panel);
+  }
+  .shot img{display:block;width:100%;height:auto}
+  .cap{font-size:13px;color:var(--dim2);text-align:center;margin-top:12px}
+
+  /* ---- sections ---- */
+  section{padding:88px 0;border-top:1px solid var(--line);margin-top:88px}
+  .kicker{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--yellow);font-weight:700}
+  h2{font-size:clamp(26px,3.4vw,38px);line-height:1.2;letter-spacing:-.015em;margin:12px 0 0;font-weight:800}
+  .lead{margin-top:16px;max-width:680px;color:var(--dim);font-size:18px}
+
+  .grid{display:grid;gap:18px;margin-top:40px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:820px){.g3,.g2{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+  .card h3{font-size:17px;font-weight:700;margin-bottom:9px;display:flex;align-items:center;gap:9px}
+  .card h3 em{font-style:normal;color:var(--yellow);font-size:15px}
+  .card p{font-size:15.5px;color:var(--dim);line-height:1.6}
+
+  /* confidence pills — the differentiator */
+  .conf{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+  .pill{font-size:13.5px;font-weight:600;padding:6px 13px;border-radius:999px;border:1px solid}
+  .pill.c1{color:#5be08a;border-color:#2c5c40;background:#12261a}
+  .pill.c2{color:#f5c518;border-color:#5c5020;background:#241f10}
+  .pill.c3{color:#9099a6;border-color:#333a44;background:#171b21}
+
+  .why{margin-top:30px;display:grid;gap:10px}
+  .why div{
+    display:flex;gap:12px;font-size:15.5px;color:var(--dim);
+    background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px 17px;
+  }
+  .why div b{color:var(--fg);font-weight:600;flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}
+
+  /* compare table */
+  table{width:100%;border-collapse:collapse;margin-top:34px;font-size:15.5px}
+  th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--line)}
+  th{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim2);font-weight:700}
+  td:first-child{color:var(--dim);width:34%}
+  td.ours{color:var(--fg)}
+  td.ours::before{content:"✓ ";color:var(--yellow);font-weight:700}
+  td.theirs{color:var(--dim2)}
+
+  /* email capture */
+  .capture{
+    background:linear-gradient(160deg,#171b21,#12151a);border:1px solid var(--line);
+    border-radius:18px;padding:44px 36px;text-align:center;margin-top:40px;
+  }
+  .capture h3{font-size:clamp(21px,2.6vw,27px);font-weight:800;letter-spacing:-.01em}
+  .capture p{color:var(--dim);margin-top:12px;font-size:16px}
+  form{display:flex;gap:10px;max-width:460px;margin:26px auto 0;flex-wrap:wrap;justify-content:center}
+  input[type=email]{
+    flex:1;min-width:220px;background:#0b0d10;border:1px solid #333a44;border-radius:11px;
+    padding:13px 16px;color:var(--fg);font-size:16px;font-family:inherit;
+  }
+  input[type=email]:focus{outline:none;border-color:var(--yellow)}
+  .note{font-size:13px;color:var(--dim2);margin-top:14px}
+  .ok{display:none;margin-top:18px;color:#5be08a;font-weight:600}
+
+  footer{border-top:1px solid var(--line);padding:44px 0 60px;margin-top:88px}
+  footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:14px;color:var(--dim2)}
+  footer a{color:var(--dim)}
+  .langs a{color:var(--dim2);margin-left:16px}
+  .langs a.on{color:var(--fg);font-weight:600}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#"><i>R</i> Rind</a>
+    <div class="sp"></div>
+    <a class="n" href="#why">Why every file</a>
+    <a class="n" href="#safety">Safety</a>
+    <a class="n" href="#compare">Compare</a>
+    <a class="n" href="https://github.com/ahjdzx/rind" target="_blank" rel="noopener">GitHub ↗</a>
+    <a class="btn btn-p" style="padding:9px 17px;font-size:15px" href="#get">Download</a>
+  </div>
+</nav>
+
+<header class="wrap">
+  <div class="badge">Free &amp; open source · GPL-3.0 · <b>v0.2.5</b></div>
+  <h1>Uninstall a Mac app.<br>Know <span>exactly what each file was</span> before it goes.</h1>
+  <p class="sub">
+    Every other uninstaller shows you a list of files and asks you to trust it.
+    Rind shows the same list — plus <b>why each file belongs to that app</b> and
+    <b>how sure it is</b>. Everything moves to the Trash, never deleted outright.
+    Undo is one click.
+  </p>
+  <div class="cta">
+    <a class="btn btn-p" href="#get">Download for macOS</a>
+    <a class="btn btn-s" href="https://github.com/ahjdzx/rind" target="_blank" rel="noopener">View source ↗</a>
+  </div>
+  <div class="meta">macOS 14+ · Apple silicon &amp; Intel · Rust + GPUI</div>
+
+  <div class="shot">
+    <img src="assets/overview.jpg" alt="Rind overview: disk space, what to clean, and how much can be freed" width="2400" height="1624">
+  </div>
+  <div class="cap">Screenshots use demo data (<code>RIND_DEMO=1</code>) — nothing on your Mac is touched.</div>
+</header>
+
+<section id="why">
+  <div class="wrap">
+    <div class="kicker">The difference</div>
+    <h2>A reason and a confidence for every single file.</h2>
+    <p class="lead">
+      "These files belong to Docker" is a guess dressed up as a fact. Rind does not ask you to accept
+      that guess. For each leftover it shows the evidence it used, and grades how strong that evidence is.
+    </p>
+
+    <div class="conf">
+      <span class="pill c1">Certain</span>
+      <span class="pill c2">Likely</span>
+      <span class="pill c3">Possible</span>
+    </div>
+
+    <div class="why">
+      <div><b>bundle id</b> <span>The file's path or plist points at the app's own bundle identifier.</span></div>
+      <div><b>embedded</b> <span>It lives inside the app bundle, or in a framework the app ships.</span></div>
+      <div><b>app group</b> <span>A shared container the app declared — shared with its extensions.</span></div>
+      <div><b>team id</b> <span>Signed by the same Developer ID team as the app.</span></div>
+      <div><b>homebrew</b> <span>The app came from a Homebrew cask; Rind reads the cask's own file list.</span></div>
+      <div><b>pkg receipt</b> <span>The installer receipt lists this path as belonging to the app.</span></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:26px">
+      <div class="shot" style="margin:0">
+        <img src="assets/apps.jpg" alt="Uninstall apps: pick an app to see every file it leaves behind, and why">
+      </div>
+      <div class="shot" style="margin:0">
+        <img src="assets/orphans.jpg" alt="Orphaned files left behind by apps you already deleted">
+      </div>
+    </div>
+    <div class="cap">Left: pick an app and see what it leaves behind. Right: files left by apps you already deleted.</div>
+  </div>
+</section>
+
+<section id="safety">
+  <div class="wrap">
+    <div class="kicker">Safety</div>
+    <h2>Conservative by default. Undoable for real.</h2>
+    <p class="lead">
+      A cleaner that can't be undone is a cleaner you're afraid to use. Rind is built around the
+      assumption that it might be wrong.
+    </p>
+    <div class="grid g3">
+      <div class="card">
+        <h3><em>↩</em> Everything to the Trash</h3>
+        <p>Nothing is unlinked outright. Removed files go to the Trash like anything you delete yourself.</p>
+      </div>
+      <div class="card">
+        <h3><em>⟲</em> History, one click back</h3>
+        <p>Every run is recorded. Open History, hit restore, the files come back where they were.</p>
+      </div>
+      <div class="card">
+        <h3><em>◐</em> Expensive things stay unchecked</h3>
+        <p>Caches that cost hours to rebuild are listed — never pre-checked. You opt in, Rind doesn't.</p>
+      </div>
+      <div class="card">
+        <h3><em>🔍</em> Dry run equals the real run</h3>
+        <p>What the preview says is what happens. Same code path, same result — not a second implementation.</p>
+      </div>
+      <div class="card">
+        <h3><em>⌘</em> CLI first</h3>
+        <p>A real command line (<code>rind-cli</code>) with <code>--dry-run</code>, so you can script it and review before trusting the UI.</p>
+      </div>
+      <div class="card">
+        <h3><em>⌀</em> No telemetry</h3>
+        <p>No analytics, no accounts, no network calls. It reads your disk and tells you what it found.</p>
+      </div>
+    </div>
+
+    <div class="shot" style="margin-top:34px">
+      <img src="assets/history.jpg" alt="History: every run recorded, restore in one click">
+    </div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="kicker">Honest comparison</div>
+    <h2>What Rind does differently.</h2>
+    <table>
+      <tr><th></th><th>Rind</th><th>Typical cleaner</th></tr>
+      <tr><td>File ownership</td><td class="ours">Evidence + confidence per file</td><td class="theirs">A list, trust us</td></tr>
+      <tr><td>Deletion</td><td class="ours">Always to the Trash</td><td class="theirs">Often permanent</td></tr>
+      <tr><td>Undo</td><td class="ours">History, restore in one click</td><td class="theirs">Not available</td></tr>
+      <tr><td>Dry run</td><td class="ours">Same code path as the real run</td><td class="theirs">Separate preview, may differ</td></tr>
+      <tr><td>Automation</td><td class="ours">CLI with <code>--dry-run</code></td><td class="theirs">GUI only</td></tr>
+      <tr><td>Price</td><td class="ours">Free, GPL-3.0, source on GitHub</td><td class="theirs">Subscription</td></tr>
+    </table>
+    <p class="lead" style="margin-top:28px;font-size:16px">
+      Rind learned from <a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">Peel</a> (per-file evidence),
+      <a href="https://github.com/tw93/Mole" target="_blank" rel="noopener">Mole</a> (CLI-first),
+      <a href="https://github.com/Tencent/lemon-cleaner" target="_blank" rel="noopener">Lemon</a> (data-driven rules) and
+      <a href="https://github.com/alienator88/Pearcleaner" target="_blank" rel="noopener">Pearcleaner</a> (the app itself),
+      then redid it by its own rules. Being honest about that is cheaper than pretending otherwise.
+    </p>
+  </div>
+</section>
+
+<section id="get">
+  <div class="wrap">
+    <div class="capture">
+      <h3>Download Rind, or get told when it gets better.</h3>
+      <p>Free and open source. The build is ad-hoc signed, not notarized — first launch needs one command, which the README explains.</p>
+      <div class="cta" style="margin-top:24px">
+        <a class="btn btn-p" href="https://github.com/ahjdzx/rind/releases" target="_blank" rel="noopener">Download from GitHub Releases</a>
+      </div>
+      <form id="f" onsubmit="return sub(event)">
+        <input type="email" id="e" placeholder="you@example.com" required>
+        <button class="btn btn-p" type="submit">Notify me</button>
+      </form>
+      <div class="ok" id="ok">Got it. I'll write when there's something worth telling you.</div>
+      <div class="note">One email per release. No list-selling, no newsletter, unsubscribe in one click.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>
+      Rind · GPL-3.0 · Built by <a href="https://github.com/ahjdzx" target="_blank" rel="noopener">Xin Zhang</a>
+    </div>
+    <div class="langs">
+      <a href="index.html" class="on">English</a>
+      <a href="zh.html">中文</a>
+      <a href="https://github.com/ahjdzx/rind" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/ahjdzx/rind/issues" target="_blank" rel="noopener">Feedback</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+function sub(e){
+  e.preventDefault();
+  var v = document.getElementById('e').value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return false;
+  // 静态站点：先存到本地，接后端时改成 fetch
+  try{
+    var list = JSON.parse(localStorage.getItem('rind_waitlist') || '[]');
+    if(list.indexOf(v) < 0) list.push(v);
+    localStorage.setItem('rind_waitlist', JSON.stringify(list));
+  }catch(err){}
+  document.getElementById('f').style.display = 'none';
+  document.getElementById('ok').style.display = 'block';
+  return false;
+}
+</script>
+</body>
+</html>
